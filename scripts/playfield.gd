@@ -6,7 +6,7 @@ class_name Playfield
 signal note_hit(key: int, judgement: String)
 
 const LANES := 9
-const APPROACH_TIME := 1.6
+const DEFAULT_APPROACH_TIME := 1.6
 const HIT_WINDOW_PERFECT := 0.06
 const HIT_WINDOW_GOOD := 0.12
 const JUDGE_LINE_RATIO := 0.82
@@ -16,10 +16,13 @@ var note_states: Dictionary = {}
 var current_time := 0.0
 var top_offset_ratio := 0.0
 
+var approach_time := DEFAULT_APPROACH_TIME
 var score := 0
 var combo := 0
+var max_combo := 0
 var judgement := ""
 var judgement_until := 0.0
+var judgement_counts := {"PERFECT": 0, "GOOD": 0, "MISS": 0}
 
 
 func setup(p_notes: Array) -> void:
@@ -29,10 +32,16 @@ func setup(p_notes: Array) -> void:
 		note_states[i] = "pending"
 	score = 0
 	combo = 0
+	max_combo = 0
+	judgement_counts = {"PERFECT": 0, "GOOD": 0, "MISS": 0}
 	judgement = ""
 	judgement_until = 0.0
 	current_time = 0.0
 	queue_redraw()
+
+
+func set_note_speed(speed: float) -> void:
+	approach_time = DEFAULT_APPROACH_TIME / maxf(speed, 0.1)
 
 
 func update_time(t: float) -> void:
@@ -43,6 +52,7 @@ func update_time(t: float) -> void:
 			continue
 		if float(notes[i]["time"]) < t - HIT_WINDOW_GOOD:
 			note_states[i] = "miss"
+			judgement_counts["MISS"] = int(judgement_counts["MISS"]) + 1
 			combo = 0
 			missed = true
 	if missed:
@@ -59,6 +69,14 @@ func get_score() -> int:
 
 func get_combo() -> int:
 	return combo
+
+
+func get_max_combo() -> int:
+	return max_combo
+
+
+func get_judgement_counts() -> Dictionary:
+	return judgement_counts.duplicate()
 
 
 func get_judgement() -> String:
@@ -110,12 +128,16 @@ func _try_hit(key: int) -> void:
 		note_states[best_idx] = "hit"
 		score += 1000
 		combo += 1
+		max_combo = maxi(max_combo, combo)
+		judgement_counts["PERFECT"] = int(judgement_counts["PERFECT"]) + 1
 		judgement = "PERFECT"
 		note_hit.emit(key, "PERFECT")
 	elif best_diff <= HIT_WINDOW_GOOD:
 		note_states[best_idx] = "hit"
 		score += 500
 		combo += 1
+		max_combo = maxi(max_combo, combo)
+		judgement_counts["GOOD"] = int(judgement_counts["GOOD"]) + 1
 		judgement = "GOOD"
 		note_hit.emit(key, "GOOD")
 	else:
@@ -146,14 +168,14 @@ func _draw() -> void:
 			continue
 		var note: Dictionary = notes[i]
 		var dt := float(note["time"]) - current_time
-		if dt > APPROACH_TIME:
+		if dt > approach_time:
 			continue
-		var y := judge_y - (dt / APPROACH_TIME) * (judge_y - top)
+		var y := judge_y - (dt / approach_time) * (judge_y - top)
 		var x := lane_w * (float(note["key"]) - 0.5)
 		var radius := minf(lane_w, 80.0) * 0.32
 
 		if note["type"] == "hold":
-			var tail_y := y - (float(note["duration"]) / APPROACH_TIME) * (judge_y - top)
+			var tail_y := y - (float(note["duration"]) / approach_time) * (judge_y - top)
 			tail_y = maxf(tail_y, top)
 			draw_rect(Rect2(x - radius * 0.5, tail_y, radius, y - tail_y), Color(0.3, 0.85, 0.6, 0.35), true)
 

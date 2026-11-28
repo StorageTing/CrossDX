@@ -16,7 +16,9 @@ var sub_monitor: PanelContainer
 var overlay_sub_monitor: PanelContainer
 var long_press_button: Button
 var start_button: Button
+var back_button: Button
 var monitor_labels: Dictionary = {}
+var judge_offset_sec := 0.0
 
 var is_landscape := false
 var long_press_active := false
@@ -61,6 +63,14 @@ func _build_ui() -> void:
 	start_button.set_anchors_preset(Control.PRESET_CENTER)
 	add_child(start_button)
 	start_button.pressed.connect(start_song)
+
+	back_button = Button.new()
+	back_button.text = "返回曲库"
+	back_button.custom_minimum_size = Vector2(140, 44)
+	back_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	back_button.position = Vector2(-20, 20)
+	add_child(back_button)
+	back_button.pressed.connect(_on_back_pressed)
 
 
 func _create_sub_monitor(id: String) -> PanelContainer:
@@ -114,18 +124,26 @@ func _set_anchors(node: Control, l: float, t: float, r: float, b: float) -> void
 
 
 func _load_chart() -> void:
-	var file := FileAccess.open("res://resources/charts/demo.smai", FileAccess.READ)
+	var song: Dictionary = GameState.selected_song
+	var chart_path := str(song.get("chart", "res://resources/charts/demo.smai"))
+	var audio_path := str(song.get("audio", "res://resources/audio/demo.wav"))
+
+	var file := FileAccess.open(chart_path, FileAccess.READ)
 	if file == null:
-		push_error("无法读取示例谱面")
+		push_error("无法读取谱面: %s" % chart_path)
 		return
 	chart = SimaiParser.parse(file.get_as_text())
 	file.close()
 	playfield.setup(chart.get("notes", []))
+	playfield.set_note_speed(float(GameState.get_setting("note_speed", 1.0)))
+	judge_offset_sec = float(GameState.get_setting("judge_offset_ms", 0.0)) / 1000.0
 
 	audio_player = AudioStreamPlayer.new()
-	var stream := load("res://resources/audio/demo.wav")
+	var stream := load(audio_path)
 	if stream != null:
 		audio_player.stream = stream
+	audio_player.volume_db = linear_to_db(maxf(float(GameState.get_setting("music_volume", 0.8)), 0.001))
+	audio_player.finished.connect(_on_audio_finished)
 	add_child(audio_player)
 
 
@@ -146,6 +164,56 @@ func restart_song() -> void:
 	if audio_player != null:
 		audio_player.stop()
 	start_button.visible = true
+
+
+func _on_audio_finished() -> void:
+	finish_song()
+
+
+func finish_song() -> void:
+	if not song_started:
+		return
+	song_started = false
+	if audio_player != null:
+		audio_player.stop()
+
+	var counts := playfield.get_judgement_counts()
+	var total := maxi(notes_total(), 1)
+	var perfect := int(counts.get("PERFECT", 0))
+	var good := int(counts.get("GOOD", 0))
+	var miss := int(counts.get("MISS", 0))
+	var accuracy := float(perfect + good * 0.6) / float(total)
+	var score := playfield.get_score()
+	var rank := "D"
+	if accuracy >= 0.98:
+		rank = "S"
+	elif accuracy >= 0.94:
+		rank = "A"
+	elif accuracy >= 0.85:
+		rank = "B"
+	elif accuracy >= 0.70:
+		rank = "C"
+
+	var result := {
+		"song_id": str(GameState.selected_song.get("id", "")),
+		"score": score,
+		"max_combo": playfield.get_max_combo(),
+		"perfect": perfect,
+		"good": good,
+		"miss": miss,
+		"accuracy": accuracy,
+		"rank": rank,
+	}
+	GameState.submit_result(str(result["song_id"]), result)
+	get_tree().change_scene_to_file("res://scenes/Result.tscn")
+
+
+func notes_total() -> int:
+	return chart.get("notes", []).size()
+
+
+func _on_back_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/SongSelect.tscn")
 
 
 func _on_long_press_down() -> void:
@@ -198,6 +266,7 @@ func _process(delta: float) -> void:
 		var t := audio_player.get_playback_position()
 		t += AudioServer.get_time_since_last_mix()
 		t -= AudioServer.get_output_latency()
+		t += judge_offset_sec
 		playfield.update_time(maxf(0.0, t))
 
 

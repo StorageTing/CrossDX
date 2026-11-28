@@ -1,0 +1,11 @@
+[
+  {
+    "id": "demo_beat",
+    "title": "Demo Beat",
+    "artist": "CrossDX",
+    "bpm": 120,
+    "level": "Easy",
+    "chart": "res://resources/charts/demo.smai",
+    "audio": "res://resources/audio/demo.wav"
+  }
+]
