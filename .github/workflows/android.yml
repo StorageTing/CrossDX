@@ -1,0 +1,139 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7"
+  EXPORT_NAME: "CrossDX"
+
+jobs:
+  validate:
+    name: Validate Godot project
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.7
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        run: |
+          mkdir -p ~/.config ~/.local/share/godot/export_templates
+          cp -r /root/.config/godot ~/.config/ 2>/dev/null || true
+          cp -r /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/ 2>/dev/null || true
+
+      - name: Import project
+        run: godot --headless --editor --quit
+
+      - name: Test Simai parser
+        run: godot --headless --script res://tools/test_parser.gd
+
+  android-debug:
+    name: Build debug APK
+    needs: validate
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.7
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        run: |
+          mkdir -p ~/.config ~/.local/share/godot/export_templates
+          cp -r /root/.config/godot ~/.config/ 2>/dev/null || true
+          cp -r /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/ 2>/dev/null || true
+
+      - name: Ensure debug keystore
+        run: |
+          if [ ! -f /root/debug.keystore ]; then
+            keytool -genkeypair -alias androiddebugkey -keypass android \
+              -keystore /root/debug.keystore -storepass android \
+              -dname "CN=Android Debug,O=Android,C=US" -validity 9999 \
+              -deststoretype pkcs12
+          fi
+
+      - name: Build debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /root/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build/android
+          EXPORT_DIR="$(readlink -f build)"
+          godot --headless --verbose --export-debug "Android Debug" "$EXPORT_DIR/android/${EXPORT_NAME}-debug.apk"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: build/android/*.apk
+          if-no-files-found: error
+
+  android-release:
+    name: Build signed release APK
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: validate
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.7
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Godot
+        run: |
+          mkdir -p ~/.config ~/.local/share/godot/export_templates
+          cp -r /root/.config/godot ~/.config/ 2>/dev/null || true
+          cp -r /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/ 2>/dev/null || true
+
+      - name: Check signing secrets
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          missing=0
+          if [ -z "$KEYSTORE" ]; then echo "::error::缺少 ANDROID_KEYSTORE_BASE64"; missing=1; fi
+          if [ -z "$ALIAS" ]; then echo "::error::缺少 ANDROID_KEYSTORE_ALIAS"; missing=1; fi
+          if [ -z "$PASSWORD" ]; then echo "::error::缺少 ANDROID_KEYSTORE_PASSWORD"; missing=1; fi
+          exit $missing
+
+      - name: Decode keystore
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: echo "$KEYSTORE" | base64 --decode > /tmp/crossdx-release.keystore
+
+      - name: Build release APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: /tmp/crossdx-release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p build/android
+          EXPORT_DIR="$(readlink -f build)"
+          VERSION="${GITHUB_REF_NAME#v}"
+          sed -i "s@version/name=\".*\"@version/name=\"${VERSION}\"@" export_presets.cfg
+          godot --headless --verbose --export-release "Android Release" "$EXPORT_DIR/android/${EXPORT_NAME}-${VERSION}.apk"
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk
+          path: build/android/*.apk
+          if-no-files-found: error
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/android/*.apk
+          generate_release_notes: true

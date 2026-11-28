@@ -105,14 +105,38 @@ SongSelect（曲库 / 设置）
 - `1/5`：同一节拍的和弦
 - `5h` / `5h2`：长按，后缀数字为拍数
 
+## 自动化构建（GitHub Actions）
+
+工作流在 `.github/workflows/android.yml`，使用 `barichello/godot-ci:4.7` 镜像。
+
+- 推送到 `main`、PR 或手动触发：运行项目校验与 Simai 解析器测试，然后导出 debug APK（`com.storageting.crossdx.debug`），作为 Artifact 上传。
+- 推送 `v*` 标签：额外导出签名 release APK（`com.storageting.crossdx`），并创建 GitHub Release。
+
+发布签名需要在仓库 Secrets 中配置：
+
+| Secret | 说明 |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | release keystore 的 Base64 内容 |
+| `ANDROID_KEYSTORE_ALIAS` | keystore alias |
+| `ANDROID_KEYSTORE_PASSWORD` | keystore 密码 |
+
+生成 Base64：
+
+```bash
+base64 release.keystore -w 0
+```
+
+导出预设在 `export_presets.cfg`，已开启 `INTERNET` 权限、传感器方向、arm64-v8a 架构，包名前缀为 `com.storageting.crossdx`。
+
 ## 路线图
 
 1. [x] 确定客户端技术栈与项目目录结构
 2. [x] 实现 Simai 谱面解析与基础播放器（第一版可玩原型）
 3. [x] 完善判定统计、结算页、曲库与设置 UI
-4. [ ] 搭建服务端与用户数据模型
-5. [ ] 接入成绩上传与云端存档
-6. [ ] 谱面库、收藏与排行榜
+4. [x] 配置 GitHub Actions 自动导出 Android APK
+5. [ ] 搭建服务端与用户数据模型
+6. [ ] 接入成绩上传与云端存档
+7. [ ] 谱面库、收藏与排行榜
 
 ## 声明
 
