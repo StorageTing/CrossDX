@@ -102,6 +102,7 @@ jobs:
             echo "- \`SHA256SUMS.txt\`"
           } > release-notes.md
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Upload nightly artifact
         uses: actions/upload-artifact@v4
@@ -113,15 +114,13 @@ jobs:
           if-no-files-found: error
 
       - name: Publish nightly release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" \
-            "build/android/${EXPORT_NAME}-nightly-debug.apk#${EXPORT_NAME}-nightly-${TAG}-debug.apk" \
-            "build/android/SHA256SUMS.txt#SHA256SUMS.txt" \
-            --title "CrossDX Nightly ${TAG#nightly-}" \
-            --notes-file release-notes.md \
-            --target "$GITHUB_SHA" \
-            --prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: CrossDX Nightly ${{ steps.meta.outputs.date }}
+          body_path: release-notes.md
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: |
+            build/android/CrossDX-nightly-debug.apk
+            build/android/SHA256SUMS.txt
