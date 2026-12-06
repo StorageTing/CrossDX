@@ -175,8 +175,8 @@ func _draw() -> void:
 	var lane_w := play_rect.size.x / float(LANES)
 	var radius := minf(play_rect.size.x, play_rect.size.y) * 0.22
 
-	_draw_rounded_rect(play_rect, radius, Color(0.07, 0.09, 0.15, 0.86), true)
-	_draw_rounded_rect(play_rect, radius, Color(1, 1, 1, 0.20), false)
+	_draw_rounded_rect(play_rect, radius, Color(0.043, 0.051, 0.078, 0.88), true)
+	_draw_rounded_rect(play_rect, radius, Color(0.302, 0.890, 1.0, 0.38), false)
 
 	for i in range(LANES):
 		var x0 := play_rect.position.x + lane_w * float(i)
@@ -213,7 +213,7 @@ func _draw() -> void:
 		draw_string(
 			ThemeDB.fallback_font,
 			Vector2(play_rect.position.x + play_rect.size.x * 0.5, top + 48.0),
-			judgement, HORIZONTAL_ALIGNMENT_CENTER, -1, 30, Color(1, 1, 1, 0.95)
+			judgement, HORIZONTAL_ALIGNMENT_CENTER, -1, 32, Color(1.0, 0.310, 0.604, 0.98)
 		)
 
 	for i in range(LANES):

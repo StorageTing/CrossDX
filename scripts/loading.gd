@@ -8,7 +8,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.045, 0.05, 0.085)
+	bg.color = UiTheme.BG
 	add_child(bg)
 	_set_anchors(bg, 0.0, 0.0, 1.0, 1.0)
 
@@ -18,9 +18,7 @@ func _build_ui() -> void:
 	_set_anchors(columns, 0.06, 0.10, 0.94, 0.90)
 
 	var next_panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.10, 0.16, 0.96)
-	next_panel.add_theme_stylebox_override("panel", style)
+	UiTheme.style_panel(next_panel, UiTheme.PANEL, UiTheme.BORDER)
 	next_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(next_panel)
 
@@ -31,7 +29,7 @@ func _build_ui() -> void:
 		next_vbox.add_child(_label(str(entry.get("title", "Untitled")), 16))
 
 	var loading_panel := PanelContainer.new()
-	loading_panel.add_theme_stylebox_override("panel", style)
+	UiTheme.style_panel(loading_panel, UiTheme.PANEL, UiTheme.CYAN)
 	loading_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(loading_panel)
 
@@ -46,10 +44,7 @@ func _build_ui() -> void:
 
 
 func _label(text: String, size: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	return label
+	return UiTheme.label(text, size)
 
 
 func _set_anchors(node: Control, l: float, t: float, r: float, b: float) -> void:

@@ -36,13 +36,11 @@ func _exit_tree() -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.045, 0.05, 0.085)
+	bg.color = UiTheme.BG
 	add_child(bg)
 	_set_anchors(bg, 0.0, 0.0, 1.0, 1.0)
 
-	var header := Label.new()
-	header.text = "Player Rating  多人游戏"
-	header.add_theme_font_size_override("font_size", 26)
+	var header := UiTheme.label("CROSSDX / 多人游戏", 24, UiTheme.CYAN)
 	add_child(header)
 	_set_anchors(header, 0.05, 0.03, 0.7, 0.10)
 
@@ -71,9 +69,7 @@ func _build_ui() -> void:
 	_set_anchors(player_container, 0.05, 0.21, 0.62, 0.72)
 
 	var host_panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.10, 0.16, 0.96)
-	host_panel.add_theme_stylebox_override("panel", style)
+	UiTheme.style_panel(host_panel, UiTheme.PANEL, UiTheme.CYAN)
 	add_child(host_panel)
 	_set_anchors(host_panel, 0.65, 0.21, 0.95, 0.72)
 	host_container = VBoxContainer.new()
@@ -92,27 +88,27 @@ func _build_ui() -> void:
 	var exchange := Button.new()
 	exchange.text = "谱面交换"
 	exchange.custom_minimum_size = Vector2(150, 48)
+	UiTheme.style_button(exchange, UiTheme.PINK)
 	bottom.add_child(exchange)
 	exchange.pressed.connect(_on_exchange_pressed)
 
 	var search := Button.new()
 	search.text = "搜索局域网主机"
 	search.custom_minimum_size = Vector2(200, 48)
+	UiTheme.style_button(search, UiTheme.CYAN)
 	bottom.add_child(search)
 	search.pressed.connect(_on_search_pressed)
 
 	var back := Button.new()
 	back.text = "返回曲库"
 	back.custom_minimum_size = Vector2(150, 48)
+	UiTheme.style_button(back, UiTheme.BORDER)
 	bottom.add_child(back)
 	back.pressed.connect(_on_back_pressed)
 
 
 func _label(text: String, size: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	return label
+	return UiTheme.label(text, size)
 
 
 func _refresh_players() -> void:

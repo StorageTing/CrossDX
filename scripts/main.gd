@@ -34,7 +34,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.045, 0.05, 0.085)
+	bg.color = UiTheme.BG
 	add_child(bg)
 	_set_anchors(bg, 0.0, 0.0, 1.0, 1.0)
 
@@ -53,6 +53,7 @@ func _build_ui() -> void:
 	long_press_button.text = "长按显示信息"
 	long_press_button.custom_minimum_size = Vector2(170, 52)
 	long_press_button.position = Vector2(20, 20)
+	UiTheme.style_button(long_press_button, UiTheme.BORDER)
 	add_child(long_press_button)
 	long_press_button.button_down.connect(_on_long_press_down)
 	long_press_button.button_up.connect(_on_long_press_up)
@@ -60,6 +61,7 @@ func _build_ui() -> void:
 	start_button = Button.new()
 	start_button.text = "开始游玩"
 	start_button.custom_minimum_size = Vector2(260, 60)
+	UiTheme.style_button(start_button, UiTheme.PINK)
 	start_button.set_anchors_preset(Control.PRESET_CENTER)
 	add_child(start_button)
 	start_button.pressed.connect(start_song)
@@ -67,6 +69,7 @@ func _build_ui() -> void:
 	back_button = Button.new()
 	back_button.text = "返回曲库"
 	back_button.custom_minimum_size = Vector2(140, 44)
+	UiTheme.style_button(back_button, UiTheme.BORDER)
 	back_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	back_button.position = Vector2(-20, 20)
 	add_child(back_button)
@@ -75,13 +78,7 @@ func _build_ui() -> void:
 
 func _create_sub_monitor(id: String) -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.1, 0.16, 0.94)
-	style.corner_radius_top_left = 12
-	style.corner_radius_top_right = 12
-	style.corner_radius_bottom_left = 12
-	style.corner_radius_bottom_right = 12
-	panel.add_theme_stylebox_override("panel", style)
+	UiTheme.style_panel(panel, UiTheme.PANEL, UiTheme.CYAN)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -90,9 +87,9 @@ func _create_sub_monitor(id: String) -> PanelContainer:
 	panel.add_child(vbox)
 
 	var title := _make_label("", 22)
-	var achievement := _make_label("ACHIEVEMENT 0.0000%", 18)
-	var combo := _make_label("COMBO 0", 20)
-	var judge := _make_label("", 20)
+	var achievement := _make_label("ACHIEVEMENT 0.0000%", 18, UiTheme.CYAN)
+	var combo := _make_label("COMBO 0", 22)
+	var judge := _make_label("", 20, UiTheme.PINK)
 	var rating := _make_label("PLAYER RATING 0", 14)
 	vbox.add_child(title)
 	vbox.add_child(achievement)
@@ -114,11 +111,8 @@ func _create_sub_monitor(id: String) -> PanelContainer:
 	return panel
 
 
-func _make_label(text: String, size: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	return label
+func _make_label(text: String, size: int, color: Color = UiTheme.TEXT) -> Label:
+	return UiTheme.label(text, size, color)
 
 
 func _set_anchors(node: Control, l: float, t: float, r: float, b: float) -> void:

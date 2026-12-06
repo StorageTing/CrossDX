@@ -41,25 +41,19 @@ func _exit_tree() -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.045, 0.05, 0.085)
+	bg.color = UiTheme.BG
 	add_child(bg)
 	_set_anchors(bg, 0.0, 0.0, 1.0, 1.0)
 
-	var header := Label.new()
-	header.text = "CrossDX"
-	header.add_theme_font_size_override("font_size", 32)
+	var header := UiTheme.label("CROSSDX / 选曲", 28, UiTheme.CYAN)
 	add_child(header)
 	_set_anchors(header, 0.05, 0.02, 0.45, 0.08)
 
 	var cover := PanelContainer.new()
-	var cover_style := StyleBoxFlat.new()
-	cover_style.bg_color = Color(0.10, 0.12, 0.20)
-	cover.add_theme_stylebox_override("panel", cover_style)
-	var cover_label := Label.new()
-	cover_label.text = "曲绘占位 / COVER"
+	UiTheme.style_panel(cover, UiTheme.PANEL_ALT, UiTheme.BORDER)
+	var cover_label := UiTheme.label("曲绘占位 / COVER", 26, UiTheme.MUTED)
 	cover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cover_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cover_label.add_theme_font_size_override("font_size", 28)
 	cover.add_child(cover_label)
 	add_child(cover)
 	_set_anchors(cover, 0.05, 0.09, 0.95, 0.40)
@@ -86,18 +80,21 @@ func _build_ui() -> void:
 	var settings_button := Button.new()
 	settings_button.text = "设置"
 	settings_button.custom_minimum_size = Vector2(130, 48)
+	UiTheme.style_button(settings_button)
 	bottom.add_child(settings_button)
 	settings_button.pressed.connect(_on_settings_pressed)
 
 	var multiplayer_button := Button.new()
 	multiplayer_button.text = "多人游戏"
 	multiplayer_button.custom_minimum_size = Vector2(150, 48)
+	UiTheme.style_button(multiplayer_button, UiTheme.PINK)
 	bottom.add_child(multiplayer_button)
 	multiplayer_button.pressed.connect(_on_multiplayer_pressed)
 
 	var quit_button := Button.new()
 	quit_button.text = "退出"
 	quit_button.custom_minimum_size = Vector2(120, 48)
+	UiTheme.style_button(quit_button, UiTheme.BORDER)
 	bottom.add_child(quit_button)
 	quit_button.pressed.connect(get_tree().quit)
 
@@ -116,9 +113,7 @@ func _build_ui() -> void:
 
 func _build_detail_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.10, 0.16, 0.96)
-	panel.add_theme_stylebox_override("panel", style)
+	UiTheme.style_panel(panel, UiTheme.PANEL, UiTheme.CYAN)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -143,27 +138,19 @@ func _build_detail_panel() -> PanelContainer:
 	start_button = Button.new()
 	start_button.text = "开始"
 	start_button.custom_minimum_size = Vector2(120, 44)
+	UiTheme.style_button(start_button, UiTheme.PINK)
 	start_button.pressed.connect(_on_start_pressed)
 	vbox.add_child(start_button)
 	return panel
 
 
 func _make_label(text: String, size: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	return label
+	return UiTheme.label(text, size)
 
 
 func _build_settings_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.1, 0.16, 0.98)
-	style.corner_radius_top_left = 16
-	style.corner_radius_top_right = 16
-	style.corner_radius_bottom_left = 16
-	style.corner_radius_bottom_right = 16
-	panel.add_theme_stylebox_override("panel", style)
+	UiTheme.style_panel(panel, UiTheme.PANEL, UiTheme.BORDER)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -186,12 +173,14 @@ func _build_settings_panel() -> PanelContainer:
 	var permission_button := Button.new()
 	permission_button.text = "请求文件权限"
 	permission_button.custom_minimum_size = Vector2(180, 40)
+	UiTheme.style_button(permission_button, UiTheme.GREEN)
 	permission_button.pressed.connect(_on_request_permission)
 	vbox.add_child(permission_button)
 
 	var close := Button.new()
 	close.text = "关闭"
 	close.custom_minimum_size = Vector2(160, 48)
+	UiTheme.style_button(close, UiTheme.BORDER)
 	vbox.add_child(close)
 	close.pressed.connect(_on_settings_pressed)
 	return panel
@@ -275,6 +264,7 @@ func _refresh_list() -> void:
 		]
 		button.custom_minimum_size = Vector2(0, 96)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiTheme.style_button(button, UiTheme.difficulty_color(str(song.get("difficulty", song.get("level", "")))))
 		button.set_meta("record_key", record_key)
 		list_container.add_child(button)
 		button.pressed.connect(_on_song_selected.bind(song))
@@ -302,6 +292,7 @@ func _on_song_selected(song: Dictionary) -> void:
 		var button := Button.new()
 		button.text = difficulty
 		button.disabled = true
+		UiTheme.style_button(button, UiTheme.difficulty_color(difficulty))
 		if difficulty == current:
 			button.text = "%s  ← 当前" % difficulty
 			button.modulate = Color(1, 1, 1, 1.0)

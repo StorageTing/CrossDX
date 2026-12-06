@@ -8,7 +8,7 @@ func _ready() -> void:
 
 func _build_ui() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.045, 0.05, 0.085)
+	bg.color = UiTheme.BG
 	add_child(bg)
 	_set_anchors(bg, 0.0, 0.0, 1.0, 1.0)
 
@@ -34,8 +34,8 @@ func _build_left_panel() -> PanelContainer:
 	vbox.add_child(_make_label("RESULT", 30))
 	vbox.add_child(_make_label(str(song.get("title", "Untitled")), 22))
 	vbox.add_child(_make_label(str(song.get("artist", "Unknown")), 16))
-	vbox.add_child(_make_label("ACHIEVEMENT  %.4f%%" % achievement, 26))
-	vbox.add_child(_make_label("RANK  %s" % str(r.get("rank", "-")), 22))
+	vbox.add_child(_make_label("ACHIEVEMENT  %.4f%%" % achievement, 28, UiTheme.CYAN))
+	vbox.add_child(_make_label("RANK  %s" % str(r.get("rank", "-")), 24, UiTheme.PINK))
 	vbox.add_child(_make_label("MAX COMBO  %d" % int(r.get("max_combo", 0)), 20))
 	vbox.add_child(_make_label("DX SCORE  0（占位）", 16))
 	vbox.add_child(_make_label("RATING  %.2f" % float(r.get("rating", 0.0)), 18))
@@ -65,12 +65,14 @@ func _build_right_panel() -> PanelContainer:
 	var next := Button.new()
 	next.text = "下一步"
 	next.custom_minimum_size = Vector2(200, 48)
+	UiTheme.style_button(next, UiTheme.PINK)
 	vbox.add_child(next)
 	next.pressed.connect(_on_next_pressed)
 
 	var back := Button.new()
 	back.text = "返回曲库"
 	back.custom_minimum_size = Vector2(200, 48)
+	UiTheme.style_button(back, UiTheme.BORDER)
 	vbox.add_child(back)
 	back.pressed.connect(_on_back_pressed)
 	return panel
@@ -78,18 +80,13 @@ func _build_right_panel() -> PanelContainer:
 
 func _make_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.10, 0.16, 0.96)
-	panel.add_theme_stylebox_override("panel", style)
+	UiTheme.style_panel(panel, UiTheme.PANEL, UiTheme.BORDER)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return panel
 
 
-func _make_label(text: String, size: int) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", size)
-	return label
+func _make_label(text: String, size: int, color: Color = UiTheme.TEXT) -> Label:
+	return UiTheme.label(text, size, color)
 
 
 func _on_next_pressed() -> void:
