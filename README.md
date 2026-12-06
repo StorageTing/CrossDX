@@ -182,6 +182,7 @@ SongSelect（曲库 / 设置）
 
 - 推送到 `main`、PR 或手动触发：运行项目校验与 Simai 解析器测试，然后导出 debug APK（`com.storageting.crossdx.debug`），作为 Artifact 上传。
 - 推送 `v*` 标签：额外导出签名 release APK（`com.storageting.crossdx`），并创建 GitHub Release。
+- `.github/workflows/nightly.yml`：每天 02:00（Asia/Shanghai）自动构建 debug APK，创建 `nightly-YYYYMMDD` prerelease。Release 说明会写入距上次 Nightly 的提交数、上次标签/日期、compare 链接和提交历史；也支持手动触发。
 
 发布签名需要在仓库 Secrets 中配置：
 

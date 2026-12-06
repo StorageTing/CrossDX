@@ -1,0 +1,124 @@
+name: Nightly release
+
+on:
+  schedule:
+    # 02:00 Asia/Shanghai = 18:00 UTC previous day
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7"
+  EXPORT_NAME: "CrossDX"
+
+jobs:
+  nightly:
+    name: Build and publish nightly
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.7
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Godot
+        run: |
+          mkdir -p ~/.config ~/.local/share/godot/export_templates
+          cp -r /root/.config/godot ~/.config/ 2>/dev/null || true
+          cp -r /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/ 2>/dev/null || true
+
+      - name: Import project
+        run: godot --headless --editor --quit
+
+      - name: Test Simai parser
+        run: godot --headless --script res://tools/test_parser.gd
+
+      - name: Test room modes
+        run: godot --headless --script res://tools/test_room_modes.gd
+
+      - name: Test chart library
+        run: godot --headless --script res://tools/test_chart_library.gd
+
+      - name: Ensure debug keystore
+        run: |
+          if [ ! -f /root/debug.keystore ]; then
+            keytool -genkeypair -alias androiddebugkey -keypass android \
+              -keystore /root/debug.keystore -storepass android \
+              -dname "CN=Android Debug,O=Android,C=US" -validity 9999 \
+              -deststoretype pkcs12
+          fi
+
+      - name: Build debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: /root/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          mkdir -p build/android
+          EXPORT_DIR="$(readlink -f build)"
+          godot --headless --verbose --export-debug "Android Debug" "$EXPORT_DIR/android/${EXPORT_NAME}-nightly-debug.apk"
+          sha256sum build/android/*.apk > build/android/SHA256SUMS.txt
+
+      - name: Prepare release notes
+        id: meta
+        run: |
+          TAG="nightly-$(date -u +%Y%m%d)"
+          PREV_TAG="$(git tag --sort=-creatordate | grep '^nightly-' | grep -v "^${TAG}$" | head -1 || true)"
+          if [ -n "$PREV_TAG" ]; then
+            RANGE="${PREV_TAG}..HEAD"
+            PREV_DATE="$(git log -1 --format=%cs "$PREV_TAG")"
+          else
+            RANGE="HEAD"
+            PREV_DATE=""
+          fi
+          COUNT="$(git rev-list --count "$RANGE")"
+          {
+            echo "## CrossDX Nightly ${TAG#nightly-}"
+            echo ""
+            echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo "- 提交：\`${GITHUB_SHA:0:12}\`"
+            if [ -n "$PREV_TAG" ]; then
+              echo "- 距上次更新：**${COUNT}** 个提交（上次 \`${PREV_TAG}\`，${PREV_DATE}）"
+              echo "- 对比：https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
+            else
+              echo "- 首次 Nightly，共 **${COUNT}** 个提交"
+            fi
+            echo ""
+            echo "### 提交历史"
+            echo ""
+            git log "$RANGE" --pretty=format:"- \`%h\` %s (%an)" | head -100
+            echo ""
+            echo ""
+            echo "### 产物"
+            echo ""
+            echo "- \`${EXPORT_NAME}-nightly-debug.apk\`"
+            echo "- \`SHA256SUMS.txt\`"
+          } > release-notes.md
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload nightly artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-nightly-debug-apk
+          path: |
+            build/android/*.apk
+            build/android/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Publish nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" \
+            "build/android/${EXPORT_NAME}-nightly-debug.apk#${EXPORT_NAME}-nightly-${TAG}-debug.apk" \
+            "build/android/SHA256SUMS.txt#SHA256SUMS.txt" \
+            --title "CrossDX Nightly ${TAG#nightly-}" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA" \
+            --prerelease
