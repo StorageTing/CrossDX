@@ -4,6 +4,7 @@ var failures := 0
 
 
 func _init() -> void:
+	ChartScanner.configure("user://CrossDX/Charts")
 	_test_variants()
 	_test_variant_hash()
 	_test_scanner()
@@ -62,10 +63,12 @@ func _test_scanner() -> void:
 
 
 func _test_txt_scan() -> void:
-	var dir := DirAccess.open("user://charts")
+	var charts_dir := "user://CrossDX/Charts"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(charts_dir))
+	var dir := DirAccess.open(charts_dir)
 	if dir == null:
-		DirAccess.make_dir_recursive_absolute("user://charts")
-	var path := "user://charts/hash_scan_test.txt"
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(charts_dir))
+	var path := charts_dir.path_join("hash_scan_test.txt")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		_check(false, "无法创建 txt 测试谱面")

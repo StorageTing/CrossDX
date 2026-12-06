@@ -161,6 +161,19 @@ SongSelect（曲库 / 设置）
 - `1/5`：同一节拍的和弦
 - `5h` / `5h2`：长按，后缀数字为拍数
 
+## 文件存储与屏幕方向
+
+`StorageService` 管理两套目录，结构保持一致：
+
+| 模式 | 根目录 | 数据文件 | 谱面 |
+| --- | --- | --- | --- |
+| 已授予文件权限 | `/storage/emulated/0/Documents/CrossDX` | `Files/` | `Charts/` |
+| 未授予文件权限 | `user://CrossDX` | `Files/` | `Charts/` |
+
+设置页提供「请求文件权限」与「使用外部文档目录」开关。从未授权切换到外部目录时，如果私有目录已有数据，会弹出“是否迁移到外部目录以便管理”；确认后整目录复制，取消则保持私有目录。
+
+游戏**强制横屏**（`window/handheld/orientation=0`）。游玩区按纸稿做成中央圆角胶囊区域，左侧为常驻 sub-monitor，输入与判定线都限定在该圆角区域内。
+
 ## 自动化构建（GitHub Actions）
 
 工作流在 `.github/workflows/android.yml`，使用 `barichello/godot-ci:4.7` 镜像。
@@ -182,7 +195,7 @@ SongSelect（曲库 / 设置）
 base64 release.keystore -w 0
 ```
 
-导出预设在 `export_presets.cfg`，已开启 `INTERNET` 权限、传感器方向、arm64-v8a 架构，包名前缀为 `com.storageting.crossdx`。
+导出预设在 `export_presets.cfg`，已开启 `INTERNET`、外部存储读写/管理权限、强制横屏、arm64-v8a 架构，包名前缀为 `com.storageting.crossdx`。
 
 Android 导出要求 `project.godot` 中启用 `textures/vram_compression/import_etc2_astc=true`，否则 Godot 4.7 会报“ETC2/ASTC texture compression is required”。
 

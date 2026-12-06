@@ -14,6 +14,9 @@ var detail_bpm: Label
 var detail_hash: Label
 var difficulty_container: VBoxContainer
 var start_button: Button
+var storage_status: Label
+var storage_toggle: CheckButton
+var migration_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -22,6 +25,18 @@ func _ready() -> void:
 	_refresh_list()
 	if not songs.is_empty():
 		_on_song_selected(songs[0])
+	if not StorageService.migration_requested.is_connected(_on_migration_requested):
+		StorageService.migration_requested.connect(_on_migration_requested)
+	if not StorageService.mode_changed.is_connected(_on_storage_mode_changed):
+		StorageService.mode_changed.connect(_on_storage_mode_changed)
+	_update_storage_status()
+
+
+func _exit_tree() -> void:
+	if StorageService.migration_requested.is_connected(_on_migration_requested):
+		StorageService.migration_requested.disconnect(_on_migration_requested)
+	if StorageService.mode_changed.is_connected(_on_storage_mode_changed):
+		StorageService.mode_changed.disconnect(_on_storage_mode_changed)
 
 
 func _build_ui() -> void:
@@ -91,6 +106,13 @@ func _build_ui() -> void:
 	add_child(settings_panel)
 	_set_anchors(settings_panel, 0.12, 0.12, 0.88, 0.88)
 
+	migration_dialog = ConfirmationDialog.new()
+	migration_dialog.title = "迁移数据"
+	migration_dialog.dialog_text = "检测到私有目录已有数据，是否迁移到外部目录以便管理？"
+	migration_dialog.confirmed.connect(_on_migration_confirmed)
+	migration_dialog.canceled.connect(_on_migration_canceled)
+	add_child(migration_dialog)
+
 
 func _build_detail_panel() -> PanelContainer:
 	var panel := PanelContainer.new()
@@ -153,6 +175,19 @@ func _build_settings_panel() -> PanelContainer:
 	_add_slider(vbox, "note_speed", "音符速度", 0.5, 2.0, 0.05, float(GameState.get_setting("note_speed", 1.0)))
 	_add_slider(vbox, "judge_offset_ms", "判定偏移", -100.0, 100.0, 1.0, float(GameState.get_setting("judge_offset_ms", 0.0)))
 	_add_slider(vbox, "music_volume", "音乐音量", 0.0, 1.0, 0.05, float(GameState.get_setting("music_volume", 0.8)))
+
+	vbox.add_child(_make_label("文件存储", 18))
+	storage_status = _make_label("", 13)
+	vbox.add_child(storage_status)
+	storage_toggle = CheckButton.new()
+	storage_toggle.text = "使用外部文档目录"
+	storage_toggle.toggled.connect(_on_storage_toggled)
+	vbox.add_child(storage_toggle)
+	var permission_button := Button.new()
+	permission_button.text = "请求文件权限"
+	permission_button.custom_minimum_size = Vector2(180, 40)
+	permission_button.pressed.connect(_on_request_permission)
+	vbox.add_child(permission_button)
 
 	var close := Button.new()
 	close.text = "关闭"
@@ -288,6 +323,44 @@ func _on_multiplayer_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	settings_panel.visible = not settings_panel.visible
+
+
+func _on_request_permission() -> void:
+	StorageService.request_file_permission()
+	await get_tree().create_timer(0.8).timeout
+	_update_storage_status()
+
+
+func _on_storage_toggled(pressed: bool) -> void:
+	if not StorageService.request_mode_change(pressed):
+		_update_storage_status()
+
+
+func _on_storage_mode_changed(_use_external: bool) -> void:
+	_update_storage_status()
+
+
+func _on_migration_requested() -> void:
+	migration_dialog.popup_centered()
+
+
+func _on_migration_confirmed() -> void:
+	StorageService.migrate_private_to_external()
+	_update_storage_status()
+
+
+func _on_migration_canceled() -> void:
+	_update_storage_status()
+
+
+func _update_storage_status() -> void:
+	if storage_status == null:
+		return
+	var mode := "外部文档目录" if StorageService.use_external else "私有目录"
+	var permission := "已授权" if StorageService.has_file_permission() else "未授权"
+	storage_status.text = "位置：%s\n权限：%s\n路径：%s" % [mode, permission, StorageService.base_dir()]
+	if storage_toggle != null:
+		storage_toggle.set_pressed_no_signal(StorageService.use_external)
 
 
 func _set_anchors(node: Control, l: float, t: float, r: float, b: float) -> void:

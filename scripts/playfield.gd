@@ -90,25 +90,38 @@ func get_judgement() -> String:
 	return judgement
 
 
+func get_play_rect() -> Rect2:
+	var rect := get_rect()
+	var margin_x := rect.size.x * 0.05
+	var margin_y := rect.size.y * 0.05
+	var y0 := rect.size.y * top_offset_ratio + margin_y
+	var h := rect.size.y - y0 - margin_y
+	if h <= 0.0:
+		h = rect.size.y * 0.5
+	return Rect2(margin_x, y0, maxf(rect.size.x - margin_x * 2.0, 1.0), h)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var text := event.as_text()
 		if text.length() == 1 and text.is_valid_int():
 			_try_hit(int(text))
 	elif event is InputEventScreenTouch and event.pressed:
-		if _is_in_play_area(event.position):
-			_try_hit(_x_to_lane(event.position.x))
+		var local: Vector2 = get_global_transform_with_canvas().affine_inverse() * event.position
+		if _is_in_play_area(local):
+			_try_hit(_x_to_lane(local.x))
 
 
 func _is_in_play_area(pos: Vector2) -> bool:
-	return pos.y >= get_rect().size.y * top_offset_ratio
+	return get_play_rect().has_point(pos)
 
 
 func _x_to_lane(x: float) -> int:
-	var width := get_rect().size.x
-	if width <= 0.0:
+	var play_rect := get_play_rect()
+	if play_rect.size.x <= 0.0:
 		return 0
-	var lane := int(floor(clamp(x / width, 0.0, 0.999) * float(LANES))) + 1
+	var ratio := clampf((x - play_rect.position.x) / play_rect.size.x, 0.0, 0.999)
+	var lane := int(floor(ratio * float(LANES))) + 1
 	return clampi(lane, 1, LANES)
 
 
@@ -156,19 +169,26 @@ func _try_hit(key: int) -> void:
 
 
 func _draw() -> void:
-	var rect := get_rect()
-	var top := rect.size.y * top_offset_ratio
-	var usable_h := rect.size.y - top
-	var judge_y := top + usable_h * JUDGE_LINE_RATIO
-	var lane_w := rect.size.x / float(LANES)
+	var play_rect := get_play_rect()
+	var top := play_rect.position.y
+	var judge_y := top + play_rect.size.y * JUDGE_LINE_RATIO
+	var lane_w := play_rect.size.x / float(LANES)
+	var radius := minf(play_rect.size.x, play_rect.size.y) * 0.22
+
+	_draw_rounded_rect(play_rect, radius, Color(0.07, 0.09, 0.15, 0.86), true)
+	_draw_rounded_rect(play_rect, radius, Color(1, 1, 1, 0.20), false)
 
 	for i in range(LANES):
-		var x0 := lane_w * float(i)
-		draw_rect(Rect2(x0, top, lane_w, usable_h), Color(1, 1, 1, 0.035), true)
+		var x0 := play_rect.position.x + lane_w * float(i)
+		draw_rect(Rect2(x0, top, lane_w, play_rect.size.y), Color(1, 1, 1, 0.025), true)
 		if i > 0:
-			draw_line(Vector2(x0, top), Vector2(x0, top + usable_h), Color(1, 1, 1, 0.08), 1.0)
+			draw_line(Vector2(x0, top), Vector2(x0, top + play_rect.size.y), Color(1, 1, 1, 0.06), 1.0)
 
-	draw_line(Vector2(0, judge_y), Vector2(rect.size.x, judge_y), Color(1, 1, 1, 0.55), 2.0)
+	draw_line(
+		Vector2(play_rect.position.x, judge_y),
+		Vector2(play_rect.position.x + play_rect.size.x, judge_y),
+		Color(1, 1, 1, 0.55), 2.0
+	)
 
 	for i in range(notes.size()):
 		if note_states.get(i, "pending") != "pending":
@@ -178,22 +198,52 @@ func _draw() -> void:
 		if dt > approach_time:
 			continue
 		var y := judge_y - (dt / approach_time) * (judge_y - top)
-		var x := lane_w * (float(note["key"]) - 0.5)
-		var radius := minf(lane_w, 80.0) * 0.32
+		var x := play_rect.position.x + lane_w * (float(note["key"]) - 0.5)
+		var note_radius := minf(lane_w, 80.0) * 0.32
 
 		if note["type"] == "hold":
 			var tail_y := y - (float(note["duration"]) / approach_time) * (judge_y - top)
 			tail_y = maxf(tail_y, top)
-			draw_rect(Rect2(x - radius * 0.5, tail_y, radius, y - tail_y), Color(0.3, 0.85, 0.6, 0.35), true)
+			draw_rect(Rect2(x - note_radius * 0.5, tail_y, note_radius, y - tail_y), Color(0.3, 0.85, 0.6, 0.35), true)
 
-		draw_circle(Vector2(x, y), radius, Color(0.35, 0.82, 1.0))
-		draw_arc(Vector2(x, y), radius, 0.0, TAU, 16, Color(1, 1, 1, 0.8), 1.5)
+		draw_circle(Vector2(x, y), note_radius, Color(0.35, 0.82, 1.0))
+		draw_arc(Vector2(x, y), note_radius, 0.0, TAU, 16, Color(1, 1, 1, 0.8), 1.5)
 
 	if judgement != "":
-		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(rect.size.x * 0.5, top + 48.0), judgement, HORIZONTAL_ALIGNMENT_CENTER, -1, 30, Color(1, 1, 1, 0.95))
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(play_rect.position.x + play_rect.size.x * 0.5, top + 48.0),
+			judgement, HORIZONTAL_ALIGNMENT_CENTER, -1, 30, Color(1, 1, 1, 0.95)
+		)
 
 	for i in range(LANES):
 		var label := str(i + 1)
-		var x := lane_w * (float(i) + 0.5)
-		draw_string(ThemeDB.fallback_font, Vector2(x, rect.size.y - 12.0), label, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(1, 1, 1, 0.45))
+		var x := play_rect.position.x + lane_w * (float(i) + 0.5)
+		draw_string(
+			ThemeDB.fallback_font,
+			Vector2(x, top + play_rect.size.y - 14.0),
+			label, HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(1, 1, 1, 0.45)
+		)
+
+
+func _draw_rounded_rect(rect: Rect2, corner: float, color: Color, filled: bool) -> void:
+	var rad := clampf(corner, 0.0, minf(rect.size.x, rect.size.y) * 0.5)
+	var right := rect.position.x + rect.size.x
+	var bottom := rect.position.y + rect.size.y
+	if filled:
+		draw_rect(Rect2(rect.position.x + rad, rect.position.y, rect.size.x - rad * 2.0, rect.size.y), color)
+		draw_rect(Rect2(rect.position.x, rect.position.y + rad, rect.size.x, rect.size.y - rad * 2.0), color)
+		draw_circle(rect.position + Vector2(rad, rad), rad, color)
+		draw_circle(Vector2(right - rad, rect.position.y + rad), rad, color)
+		draw_circle(Vector2(rect.position.x + rad, bottom - rad), rad, color)
+		draw_circle(Vector2(right - rad, bottom - rad), rad, color)
+	else:
+		var width := 2.0
+		draw_arc(rect.position + Vector2(rad, rad), rad, PI, PI * 1.5, 12, color, width)
+		draw_arc(Vector2(right - rad, rect.position.y + rad), rad, PI * 1.5, TAU, 12, color, width)
+		draw_arc(Vector2(right - rad, bottom - rad), rad, 0.0, PI * 0.5, 12, color, width)
+		draw_arc(Vector2(rect.position.x + rad, bottom - rad), rad, PI * 0.5, PI, 12, color, width)
+		draw_line(Vector2(rect.position.x + rad, rect.position.y), Vector2(right - rad, rect.position.y), color, width)
+		draw_line(Vector2(rect.position.x + rad, bottom), Vector2(right - rad, bottom), color, width)
+		draw_line(Vector2(rect.position.x, rect.position.y + rad), Vector2(rect.position.x, bottom - rad), color, width)
+		draw_line(Vector2(right, rect.position.y + rad), Vector2(right, bottom - rad), color, width)

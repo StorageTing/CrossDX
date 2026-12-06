@@ -4,9 +4,6 @@ extends Node
 ## 字段命名参考 maimai 的 UserAll / UserMusicDetail / UserPlaylog / UserOption，
 ## 但先只做本地版本，后续可直接映射到服务端 API。
 
-const SETTINGS_PATH := "user://crossdx_settings.json"
-const PROGRESS_PATH := "user://crossdx_progress.json"
-
 var settings: Dictionary = {
 	"note_speed": 1.0,
 	"judge_offset_ms": 0.0,
@@ -23,9 +20,30 @@ var chart_library: ChartLibrary
 var song_entries: Array = []
 
 
+func settings_path() -> String:
+	return StorageService.files_dir().path_join("crossdx_settings.json")
+
+
+func progress_path() -> String:
+	return StorageService.files_dir().path_join("crossdx_progress.json")
+
+
 func _ready() -> void:
-	settings = _load_json(SETTINGS_PATH, settings)
-	progress = _load_json(PROGRESS_PATH, progress)
+	StorageService.ensure_dirs()
+	ChartScanner.configure(StorageService.charts_dir())
+	if not StorageService.mode_changed.is_connected(_on_storage_mode_changed):
+		StorageService.mode_changed.connect(_on_storage_mode_changed)
+	settings = _load_json(settings_path(), settings)
+	progress = _load_json(progress_path(), progress)
+	if not progress.has("records"):
+		progress["records"] = {}
+	refresh_chart_library()
+
+
+func _on_storage_mode_changed(_use_external: bool) -> void:
+	ChartScanner.configure(StorageService.charts_dir())
+	settings = _load_json(settings_path(), settings)
+	progress = _load_json(progress_path(), progress)
 	if not progress.has("records"):
 		progress["records"] = {}
 	refresh_chart_library()
@@ -76,11 +94,11 @@ func get_setting(key: String, fallback: Variant) -> Variant:
 
 func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
-	_save_json(SETTINGS_PATH, settings)
+	_save_json(settings_path(), settings)
 
 
 func save_settings() -> void:
-	_save_json(SETTINGS_PATH, settings)
+	_save_json(settings_path(), settings)
 
 
 func get_record(song_id: String) -> Dictionary:
@@ -102,4 +120,4 @@ func submit_result(record_key: String, result: Dictionary) -> void:
 			"rating": float(result.get("rating", 0.0)),
 		}
 	progress["records"] = records
-	_save_json(PROGRESS_PATH, progress)
+	_save_json(progress_path(), progress)

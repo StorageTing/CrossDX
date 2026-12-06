@@ -4,15 +4,20 @@ class_name ChartScanner
 ## 启动时扫描内置曲库与 user://charts，计算文件 hash 并建立谱面库。
 
 const BUILTIN_INDEX := "res://resources/charts/index.json"
-const USER_INDEX := "user://charts/index.json"
-const USER_DIR := "user://charts"
+
+static var user_charts_dir := "user://CrossDX/Charts"
+
+
+static func configure(charts_dir: String) -> void:
+	user_charts_dir = charts_dir
 
 
 static func scan_default() -> ChartLibrary:
 	var library := ChartLibrary.new()
+	var user_charts := user_charts_dir
 	_scan_index(BUILTIN_INDEX, library, "builtin")
-	_scan_index(USER_INDEX, library, "user")
-	_scan_user_dir(library)
+	_scan_index(user_charts.path_join("index.json"), library, "user")
+	_scan_user_dir(user_charts, library)
 	return library
 
 
@@ -70,8 +75,8 @@ static func _add_entry(library: ChartLibrary, entry: Dictionary, source: String)
 	library.add_manifest(manifest)
 
 
-static func _scan_user_dir(library: ChartLibrary) -> void:
-	var dir := DirAccess.open(USER_DIR)
+static func _scan_user_dir(user_dir: String, library: ChartLibrary) -> void:
+	var dir := DirAccess.open(user_dir)
 	if dir == null:
 		return
 	dir.list_dir_begin()
@@ -79,7 +84,7 @@ static func _scan_user_dir(library: ChartLibrary) -> void:
 	while file_name != "":
 		var ext := file_name.get_extension().to_lower()
 		if not dir.current_is_dir() and ext in ["smai", "txt"]:
-			var path := USER_DIR.path_join(file_name)
+			var path := user_dir.path_join(file_name)
 			if not library.has_path(path):
 				_add_entry(library, {"chart": path}, "user")
 		file_name = dir.get_next()
