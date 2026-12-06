@@ -58,6 +58,24 @@ CrossDX 的目标是做一个**能播放 Simai 谱面、并通过网络保存用
 
 当前 `GameState` 已用本地 JSON 实现同等语义：`settings`、`progress.records`、`last_result`，后续可直接映射到服务端接口。
 
+### 多人模式
+
+局域网房间最多 4 人，核心状态在 `scripts/core/room_state.gd`，选曲策略在 `scripts/core/selection/`。
+
+| 模式 | 规则 |
+| --- | --- |
+| `host_pick` 房主选曲 | 房主选 1 首，所有人打同一谱面 |
+| `national_battle` 全国对战 | 每人提交 1 首，按实际人数逐首进行；4 人 = 4 首；每首按名次给分，累计排名 |
+| `party_random` 世界计划多人 | 每人提交 1 首候选，服务器随机抽 1 首；所有人同谱面；合作总分 + MVP |
+
+当前难度策略为“所有人同谱面”，多难度谱面接入后再开放各自选难度。
+
+无头测试：
+
+```bash
+godot --headless --path . --script res://tools/test_room_modes.gd
+```
+
 ## 快速开始（客户端原型）
 
 需要 Godot 4.7.2 或以上版本。

@@ -37,6 +37,9 @@ jobs:
       - name: Test Simai parser
         run: godot --headless --script res://tools/test_parser.gd
 
+      - name: Test room modes
+        run: godot --headless --script res://tools/test_room_modes.gd
+
   android-debug:
     name: Build debug APK
     needs: validate
