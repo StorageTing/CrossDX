@@ -168,6 +168,8 @@ base64 release.keystore -w 0
 
 导出预设在 `export_presets.cfg`，已开启 `INTERNET` 权限、传感器方向、arm64-v8a 架构，包名前缀为 `com.storageting.crossdx`。
 
+Android 导出要求 `project.godot` 中启用 `textures/vram_compression/import_etc2_astc=true`，否则 Godot 4.7 会报“ETC2/ASTC texture compression is required”。
+
 ## 路线图
 
 1. [x] 确定客户端技术栈与项目目录结构
