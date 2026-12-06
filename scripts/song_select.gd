@@ -1,17 +1,27 @@
 extends Control
 
-## 曲库与设置入口。曲库条目结构对齐后续服务端的 music / music_detail 模型。
+## 选曲页：曲绘占位 + 曲目列表 + 详情/难度面板，按纸稿 02 布局。
 
 var songs: Array = []
+var selected_song: Dictionary = {}
 var list_container: VBoxContainer
 var settings_panel: PanelContainer
 var value_labels: Dictionary = {}
+
+var detail_title: Label
+var detail_artist: Label
+var detail_bpm: Label
+var detail_hash: Label
+var difficulty_container: VBoxContainer
+var start_button: Button
 
 
 func _ready() -> void:
 	_build_ui()
 	_load_songs()
 	_refresh_list()
+	if not songs.is_empty():
+		_on_song_selected(songs[0])
 
 
 func _build_ui() -> void:
@@ -22,40 +32,57 @@ func _build_ui() -> void:
 
 	var header := Label.new()
 	header.text = "CrossDX"
-	header.add_theme_font_size_override("font_size", 42)
+	header.add_theme_font_size_override("font_size", 32)
 	add_child(header)
-	_set_anchors(header, 0.05, 0.03, 0.6, 0.13)
+	_set_anchors(header, 0.05, 0.02, 0.45, 0.08)
 
-	var subtitle := Label.new()
-	subtitle.text = "选择谱面"
-	subtitle.add_theme_font_size_override("font_size", 20)
-	add_child(subtitle)
-	_set_anchors(subtitle, 0.05, 0.13, 0.6, 0.18)
+	var cover := PanelContainer.new()
+	var cover_style := StyleBoxFlat.new()
+	cover_style.bg_color = Color(0.10, 0.12, 0.20)
+	cover.add_theme_stylebox_override("panel", cover_style)
+	var cover_label := Label.new()
+	cover_label.text = "曲绘占位 / COVER"
+	cover_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cover_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cover_label.add_theme_font_size_override("font_size", 28)
+	cover.add_child(cover_label)
+	add_child(cover)
+	_set_anchors(cover, 0.05, 0.09, 0.95, 0.40)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
-	_set_anchors(scroll, 0.05, 0.20, 0.95, 0.84)
+	_set_anchors(scroll, 0.05, 0.42, 0.55, 0.84)
 
 	list_container = VBoxContainer.new()
 	list_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_container.add_theme_constant_override("separation", 10)
+	list_container.add_theme_constant_override("separation", 8)
 	scroll.add_child(list_container)
+
+	var detail := _build_detail_panel()
+	add_child(detail)
+	_set_anchors(detail, 0.58, 0.42, 0.95, 0.84)
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 10)
 	add_child(bottom)
-	_set_anchors(bottom, 0.05, 0.86, 0.95, 0.96)
+	_set_anchors(bottom, 0.05, 0.87, 0.95, 0.97)
 
 	var settings_button := Button.new()
 	settings_button.text = "设置"
-	settings_button.custom_minimum_size = Vector2(140, 52)
+	settings_button.custom_minimum_size = Vector2(130, 48)
 	bottom.add_child(settings_button)
 	settings_button.pressed.connect(_on_settings_pressed)
 
+	var multiplayer_button := Button.new()
+	multiplayer_button.text = "多人游戏"
+	multiplayer_button.custom_minimum_size = Vector2(150, 48)
+	bottom.add_child(multiplayer_button)
+	multiplayer_button.pressed.connect(_on_multiplayer_pressed)
+
 	var quit_button := Button.new()
 	quit_button.text = "退出"
-	quit_button.custom_minimum_size = Vector2(140, 52)
+	quit_button.custom_minimum_size = Vector2(120, 48)
 	bottom.add_child(quit_button)
 	quit_button.pressed.connect(get_tree().quit)
 
@@ -63,6 +90,47 @@ func _build_ui() -> void:
 	settings_panel.visible = false
 	add_child(settings_panel)
 	_set_anchors(settings_panel, 0.12, 0.12, 0.88, 0.88)
+
+
+func _build_detail_panel() -> PanelContainer:
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.10, 0.16, 0.96)
+	panel.add_theme_stylebox_override("panel", style)
+
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 6)
+	panel.add_child(vbox)
+
+	detail_title = _make_label("未选择谱面", 24)
+	detail_artist = _make_label("", 16)
+	detail_bpm = _make_label("", 14)
+	detail_hash = _make_label("", 12)
+	vbox.add_child(detail_title)
+	vbox.add_child(detail_artist)
+	vbox.add_child(detail_bpm)
+	vbox.add_child(detail_hash)
+	vbox.add_child(_make_label("难度", 16))
+
+	difficulty_container = VBoxContainer.new()
+	difficulty_container.add_theme_constant_override("separation", 3)
+	vbox.add_child(difficulty_container)
+
+	start_button = Button.new()
+	start_button.text = "开始"
+	start_button.custom_minimum_size = Vector2(120, 44)
+	start_button.pressed.connect(_on_start_pressed)
+	vbox.add_child(start_button)
+	return panel
+
+
+func _make_label(text: String, size: int) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", size)
+	return label
 
 
 func _build_settings_panel() -> PanelContainer:
@@ -81,11 +149,7 @@ func _build_settings_panel() -> PanelContainer:
 	vbox.add_theme_constant_override("separation", 18)
 	panel.add_child(vbox)
 
-	var title := Label.new()
-	title.text = "设置"
-	title.add_theme_font_size_override("font_size", 28)
-	vbox.add_child(title)
-
+	vbox.add_child(_make_label("设置", 28))
 	_add_slider(vbox, "note_speed", "音符速度", 0.5, 2.0, 0.05, float(GameState.get_setting("note_speed", 1.0)))
 	_add_slider(vbox, "judge_offset_ms", "判定偏移", -100.0, 100.0, 1.0, float(GameState.get_setting("judge_offset_ms", 0.0)))
 	_add_slider(vbox, "music_volume", "音乐音量", 0.0, 1.0, 0.05, float(GameState.get_setting("music_volume", 0.8)))
@@ -101,9 +165,7 @@ func _build_settings_panel() -> PanelContainer:
 func _add_slider(parent: VBoxContainer, key: String, name: String, min_v: float, max_v: float, step: float, value: float) -> void:
 	var wrapper := VBoxContainer.new()
 	parent.add_child(wrapper)
-
-	var label := Label.new()
-	label.text = "%s  %s" % [name, _format_setting(key, value)]
+	var label := _make_label("%s  %s" % [name, _format_setting(key, value)], 14)
 	wrapper.add_child(label)
 	value_labels[key] = label
 
@@ -168,24 +230,60 @@ func _refresh_list() -> void:
 		if hash_text.length() > 8:
 			hash_text = hash_text.substr(0, 8)
 		var button := Button.new()
-		button.text = "%s\n%s  ·  BPM %s  ·  %s\nHASH %s   BEST %d   RANK %s" % [
+		button.text = "%s\n%s · BPM %s · %s\nHASH %s  BEST %d" % [
 			str(song.get("title", "Untitled")),
 			str(song.get("artist", "Unknown")),
 			str(song.get("bpm", 0)),
 			str(song.get("difficulty", song.get("level", "-"))),
 			hash_text,
 			int(record.get("score", 0)),
-			str(record.get("rank", "-")),
 		]
-		button.custom_minimum_size = Vector2(0, 110)
+		button.custom_minimum_size = Vector2(0, 96)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.set_meta("record_key", record_key)
 		list_container.add_child(button)
-		button.pressed.connect(_on_song_pressed.bind(song))
+		button.pressed.connect(_on_song_selected.bind(song))
 
 
-func _on_song_pressed(song: Dictionary) -> void:
-	GameState.selected_song = song.duplicate(true)
+func _on_song_selected(song: Dictionary) -> void:
+	selected_song = song.duplicate(true)
+	var record_key := str(song.get("hash", song.get("id", "")))
+	for button in list_container.get_children():
+		button.modulate = Color(1, 1, 1, 1.0) if str(button.get_meta("record_key", "")) == record_key else Color(1, 1, 1, 0.65)
+
+	detail_title.text = str(song.get("title", "Untitled"))
+	detail_artist.text = str(song.get("artist", "Unknown"))
+	detail_bpm.text = "BPM %s   难度 %s" % [
+		str(song.get("bpm", 0)),
+		str(song.get("difficulty", song.get("level", "-"))),
+	]
+	var hash_text := str(song.get("hash", ""))
+	detail_hash.text = "HASH %s" % (hash_text.substr(0, 12) if hash_text.length() > 12 else hash_text)
+
+	for child in difficulty_container.get_children():
+		child.queue_free()
+	var current := str(song.get("difficulty", song.get("level", "")))
+	for difficulty in ChartLibrary.DIFFICULTIES:
+		var button := Button.new()
+		button.text = difficulty
+		button.disabled = true
+		if difficulty == current:
+			button.text = "%s  ← 当前" % difficulty
+			button.modulate = Color(1, 1, 1, 1.0)
+		else:
+			button.modulate = Color(1, 1, 1, 0.35)
+		difficulty_container.add_child(button)
+
+
+func _on_start_pressed() -> void:
+	if selected_song.is_empty():
+		return
+	GameState.selected_song = selected_song.duplicate(true)
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
+
+
+func _on_multiplayer_pressed() -> void:
+	get_tree().change_scene_to_file("res://scenes/MultiplayerRoom.tscn")
 
 
 func _on_settings_pressed() -> void:

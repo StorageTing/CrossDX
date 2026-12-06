@@ -4,6 +4,8 @@ class_name ChartLibrary
 ## 谱面库：按“标题 + 难度”聚合变体，每个变体有自己的 hash。
 ## chart_hash 用于文件完整性校验；hash 是加入难度后的身份，用于成绩/Rating 键。
 
+const DIFFICULTIES := ["EASY", "BASIC", "ADVANCED", "EXPERT", "MASTER", "Re:MASTER"]
+
 var manifests: Dictionary = {}
 var by_title: Dictionary = {}
 var known_paths: Dictionary = {}

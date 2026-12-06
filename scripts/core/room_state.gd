@@ -60,6 +60,8 @@ func add_player(id: int, name: String) -> bool:
 		"pick_chart_id": "",
 		"pick_random": false,
 		"score": 0,
+		"achievement": 0.0,
+		"total_achievement": 0.0,
 		"total_points": 0,
 	}
 	return true
@@ -170,22 +172,29 @@ func reset_for_song() -> void:
 	match_result = {}
 	for id in players.keys():
 		players[id]["score"] = 0
+		players[id]["achievement"] = 0.0
+		players[id]["total_achievement"] = 0.0
 		players[id]["total_points"] = 0
 
 
-func apply_song_result(scores: Dictionary) -> void:
+func apply_song_result(scores: Dictionary, achievements: Dictionary = {}) -> void:
 	last_result = {
 		"scores": scores.duplicate(true),
+		"achievements": achievements.duplicate(true),
 		"ranking": [],
 		"points": {},
 	}
 	var ranking := []
 	for id in scores.keys():
-		ranking.append({"id": id, "score": int(scores[id])})
+		ranking.append({
+			"id": id,
+			"score": int(scores[id]),
+			"achievement": float(achievements.get(id, 0.0)),
+		})
 	ranking.sort_custom(func(a, b):
-		if a["score"] == b["score"]:
+		if is_equal_approx(float(a["achievement"]), float(b["achievement"])):
 			return a["id"] < b["id"]
-		return a["score"] > b["score"]
+		return a["achievement"] > b["achievement"]
 	)
 
 	var count := ranking.size()
@@ -194,7 +203,10 @@ func apply_song_result(scores: Dictionary) -> void:
 		var points := count - index
 		last_result["points"][id] = points
 		if players.has(id):
+			var achievement := float(ranking[index]["achievement"])
 			players[id]["score"] = int(ranking[index]["score"])
+			players[id]["achievement"] = achievement
+			players[id]["total_achievement"] = float(players[id]["total_achievement"]) + achievement
 			players[id]["total_points"] = int(players[id]["total_points"]) + points
 		ranking[index]["points"] = points
 	last_result["ranking"] = ranking
@@ -207,12 +219,13 @@ func final_ranking() -> Array:
 		ranking.append({
 			"id": id,
 			"name": players[id]["name"],
+			"total_achievement": float(players[id]["total_achievement"]),
 			"total_points": int(players[id]["total_points"]),
 		})
 	ranking.sort_custom(func(a, b):
-		if a["total_points"] == b["total_points"]:
+		if is_equal_approx(float(a["total_achievement"]), float(b["total_achievement"])):
 			return a["id"] < b["id"]
-		return a["total_points"] > b["total_points"]
+		return a["total_achievement"] > b["total_achievement"]
 	)
 	return ranking
 

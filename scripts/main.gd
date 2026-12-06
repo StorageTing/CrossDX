@@ -89,18 +89,27 @@ func _create_sub_monitor(id: String) -> PanelContainer:
 	vbox.add_theme_constant_override("separation", 6)
 	panel.add_child(vbox)
 
-	var title := _make_label("", 24)
-	var score := _make_label("SCORE 0", 20)
+	var title := _make_label("", 22)
+	var achievement := _make_label("ACHIEVEMENT 0.0000%", 18)
 	var combo := _make_label("COMBO 0", 20)
-	var judge := _make_label("", 22)
-	for label in [title, score, combo, judge]:
-		vbox.add_child(label)
+	var judge := _make_label("", 20)
+	var rating := _make_label("PLAYER RATING 0", 14)
+	vbox.add_child(title)
+	vbox.add_child(achievement)
+	vbox.add_child(combo)
+	vbox.add_child(_make_label("CRIT 0   PERF 0", 14))
+	vbox.add_child(_make_label("GREAT 0  GOOD 0", 14))
+	vbox.add_child(_make_label("MISS 0", 14))
+	vbox.add_child(_make_label("FAST 0   LATE 0", 14))
+	vbox.add_child(rating)
+	vbox.add_child(judge)
 
 	monitor_labels[id] = {
 		"title": title,
-		"score": score,
+		"achievement": achievement,
 		"combo": combo,
 		"judge": judge,
+		"rating": rating,
 	}
 	return panel
 
@@ -235,17 +244,22 @@ func _on_window_resized() -> void:
 	is_landscape = size.x > size.y
 
 	if is_landscape:
-		sub_monitor.visible = false
-		long_press_button.visible = true
+		sub_monitor.visible = true
+		_set_anchors(sub_monitor, 0.0, 0.0, 0.32, 1.0)
+		_set_anchors(playfield, 0.32, 0.0, 1.0, 1.0)
 		playfield.top_offset_ratio = 0.0
-		_set_anchors(overlay_sub_monitor, 0.28, 0.20, 0.72, 0.55)
+		long_press_button.visible = true
+		long_press_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		long_press_button.position = Vector2(20, -70)
+		_set_anchors(overlay_sub_monitor, 0.34, 0.20, 0.75, 0.60)
 		overlay_sub_monitor.visible = long_press_active and hold_timer >= LONG_PRESS_TIME
 	else:
 		sub_monitor.visible = true
+		_set_anchors(sub_monitor, 0.0, 0.0, 1.0, 0.28)
+		_set_anchors(playfield, 0.0, 0.0, 1.0, 1.0)
+		playfield.top_offset_ratio = 0.28
 		long_press_button.visible = false
 		overlay_sub_monitor.visible = false
-		playfield.top_offset_ratio = 0.28
-		_set_anchors(sub_monitor, 0.0, 0.0, 1.0, 0.28)
 	playfield.queue_redraw()
 
 
@@ -274,9 +288,12 @@ func _process(delta: float) -> void:
 
 
 func _update_monitors() -> void:
+	var record_key := str(GameState.selected_song.get("hash", GameState.selected_song.get("id", "")))
+	var rating := float(GameState.get_record(record_key).get("rating", 0.0))
 	for id in monitor_labels.keys():
 		var refs: Dictionary = monitor_labels[id]
 		refs["title"].text = str(chart.get("title", "Untitled"))
-		refs["score"].text = "SCORE %d" % playfield.get_score()
+		refs["achievement"].text = "ACHIEVEMENT %.4f%%" % (playfield.get_accuracy() * 100.0)
 		refs["combo"].text = "COMBO %d" % playfield.get_combo()
+		refs["rating"].text = "PLAYER RATING %.0f" % rating
 		refs["judge"].text = playfield.get_judgement()

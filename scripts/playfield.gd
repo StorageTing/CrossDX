@@ -79,6 +79,13 @@ func get_judgement_counts() -> Dictionary:
 	return judgement_counts.duplicate()
 
 
+func get_accuracy() -> float:
+	var total := maxi(notes.size(), 1)
+	var perfect := int(judgement_counts.get("PERFECT", 0))
+	var good := int(judgement_counts.get("GOOD", 0))
+	return float(perfect + good * 0.6) / float(total)
+
+
 func get_judgement() -> String:
 	return judgement
 

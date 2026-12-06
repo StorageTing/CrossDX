@@ -4,7 +4,8 @@
     "title": "Demo Beat",
     "artist": "CrossDX",
     "bpm": 120,
-    "level": "Easy",
+    "difficulty": "EASY",
+    "level": "EASY",
     "chart": "res://resources/charts/demo.smai",
     "audio": "res://resources/audio/demo.wav"
   }

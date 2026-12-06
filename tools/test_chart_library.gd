@@ -56,7 +56,7 @@ func _test_scanner() -> void:
 			_check(str(manifest.get("audio_hash", "")).length() == 64, "示例音频 hash")
 			_check(str(manifest.get("hash", "")).length() == 64, "示例变体 hash")
 			_check(int(manifest.get("note_count", 0)) == 33, "示例谱面音符数")
-			_check(str(manifest.get("difficulty", "")) == "Easy", "示例谱面难度")
+			_check(str(manifest.get("difficulty", "")) == "EASY", "示例谱面难度")
 			break
 	_check(found, "启动扫描能找到 Demo Beat")
 

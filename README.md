@@ -71,10 +71,20 @@ UI / 客户端
 | 模式 | 规则 |
 | --- | --- |
 | `host_pick` 房主选曲 | 房主选 1 首，所有人打同一谱面 |
-| `national_battle` 全国对战 | 每人提交 1 首，按实际人数逐首进行；4 人 = 4 首；每首按名次给分，累计排名 |
+| `national_battle` 全国对战 | 每人提交 1 首，按实际人数逐首进行；4 人 = 4 首；按 Achievement% 累计排名 |
 | `party_random` 世界计划多人 | 每人提交 1 首候选，服务器随机抽 1 首；所有人同谱面；合作总分 + MVP |
 
-当前难度策略为“所有人同谱面”，多难度谱面接入后再开放各自选难度。
+当前难度策略为“所有人同谱面”，UI 已显示 EASY/BASIC/ADVANCED/EXPERT/MASTER/Re:MASTER 列表，当前谱面由 `difficulty` 字段标记。
+
+### UI 草图落地（按纸稿）
+
+- `SongSelect`：曲绘占位 + 曲目列表 + 详情/难度面板，选中后点「开始」
+- `Main`：横屏左侧常驻 sub-monitor（Achievement、判定计数、Combo、Rating），游玩区在右侧；长按按钮展开详细面板
+- `Result`：Achievement、Rank、Max Combo、判定计数、玩家排名；判定矩阵/DX 分数暂为占位
+- `Loading`：左侧「接下来」曲目列表 + 右侧 Loading 与下一曲信息
+- `MultiplayerRoom`：模式选择、4 人列表、房主/踢出/转让占位、谱面交换、局域网主机发现
+
+中二对战的准备/曲间结算/最终结算界面尚未单独实现，当前全国对战计分已改为按 Achievement% 累计。
 
 ### 局域网发现
 

@@ -80,10 +80,14 @@ func _test_national_battle() -> void:
 	var songs := strategy.resolve_song_set(room)
 	_check(songs == ["a", "b", "c", "d"], "4 人生成 4 首且顺序稳定")
 
-	room.apply_song_result({1: 1000, 2: 900, 3: 800, 4: 700})
-	_check(room.players[1]["total_points"] == 4, "第 1 名得 4 分")
-	_check(room.players[4]["total_points"] == 1, "第 4 名得 1 分")
-	_check(room.final_ranking()[0]["id"] == 1, "总排名第 1 是 P1")
+	room.apply_song_result(
+		{1: 1000, 2: 900, 3: 800, 4: 700},
+		{1: 99.8765, 2: 97.6716, 3: 95.0000, 4: 88.0000}
+	)
+	_check(is_equal_approx(float(room.players[1]["achievement"]), 99.8765), "记录单曲 Achievement%")
+	_check(is_equal_approx(float(room.players[1]["total_achievement"]), 99.8765), "累计 Achievement%")
+	_check(room.final_ranking()[0]["id"] == 1, "按 Achievement% 排名第 1 是 P1")
+	_check(room.final_ranking()[0]["total_achievement"] >= 99.0, "总榜显示累计 Achievement%")
 
 
 func _test_national_battle_two_players() -> void:
