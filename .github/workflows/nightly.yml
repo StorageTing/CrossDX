@@ -25,6 +25,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Mark repository safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Setup Godot
         run: |
           mkdir -p ~/.config ~/.local/share/godot/export_templates
