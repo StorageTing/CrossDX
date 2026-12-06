@@ -6,6 +6,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 GameState="*res://scripts/game_state.gd"
+LanService="*res://scripts/net/lan_service.gd"
 
 [display]
 window/size/viewport_width=720

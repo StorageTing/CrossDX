@@ -70,10 +70,32 @@ CrossDX 的目标是做一个**能播放 Simai 谱面、并通过网络保存用
 
 当前难度策略为“所有人同谱面”，多难度谱面接入后再开放各自选难度。
 
+### 局域网发现
+
+`LanService` 是常驻 autoload，启动后持续通过 UDP 广播房间信息，同时监听其他 CrossDX 实例：
+
+- 广播端口：`45890`
+- 游戏端口：`45891`
+- 广播间隔：2 秒
+- 载荷包含：`instance_id`、`room_id`、`room_name`、`host_name`、`mode`、`state`、`players/max_players`、`port`、`chart_count`
+
+广播是“持续开放”的：即使当前没有房间，也会以 `state=idle` 广播；进入房间后更新为 `lobby` / `playing`。其他实例通过 `room_found` 信号收到房间。后续可加手动 IP 作为广播被路由器拦截时的兜底。
+
+### 谱面 Hash 与 Rating
+
+启动时 `ChartScanner` 会扫描内置索引与 `user://charts`，支持 `.smai` 和 `.txt` 两种 Simai 谱面文件：
+
+- `chart_hash`：谱面文件 SHA-256，用于完整性校验
+- `audio_hash`：音频文件 SHA-256，用于谱面交换时校验音频
+- `hash`：`SHA-256(chart_hash + "|" + difficulty)`，是难度变体的身份
+- 成绩与单曲 Rating 按 `hash` 存储，因此同一乐曲同名但不同 hash 的谱面不会混成绩
+- 同一标题 + 同一难度下的多个 hash 会保留为多个变体，UI 可显示变体数量
+
 无头测试：
 
 ```bash
 godot --headless --path . --script res://tools/test_room_modes.gd
+godot --headless --path . --script res://tools/test_chart_library.gd
 ```
 
 ## 快速开始（客户端原型）

@@ -19,6 +19,8 @@ var progress: Dictionary = {
 
 var selected_song: Dictionary = {}
 var last_result: Dictionary = {}
+var chart_library: ChartLibrary
+var song_entries: Array = []
 
 
 func _ready() -> void:
@@ -26,6 +28,7 @@ func _ready() -> void:
 	progress = _load_json(PROGRESS_PATH, progress)
 	if not progress.has("records"):
 		progress["records"] = {}
+	refresh_chart_library()
 
 
 func _load_json(path: String, fallback: Variant) -> Variant:
@@ -51,6 +54,22 @@ func _save_json(path: String, data: Dictionary) -> void:
 	file.close()
 
 
+func refresh_chart_library() -> void:
+	chart_library = ChartScanner.scan_default()
+	song_entries = chart_library.get_song_entries()
+	song_entries.sort_custom(func(a, b):
+		var title_a := str(a.get("title", ""))
+		var title_b := str(b.get("title", ""))
+		if title_a == title_b:
+			return str(a.get("difficulty", "")) < str(b.get("difficulty", ""))
+		return title_a < title_b
+	)
+
+
+func get_song_entries() -> Array:
+	return song_entries
+
+
 func get_setting(key: String, fallback: Variant) -> Variant:
 	return settings.get(key, fallback)
 
@@ -69,16 +88,18 @@ func get_record(song_id: String) -> Dictionary:
 	return records.get(song_id, {})
 
 
-func submit_result(song_id: String, result: Dictionary) -> void:
+func submit_result(record_key: String, result: Dictionary) -> void:
 	last_result = result.duplicate(true)
 	var records: Dictionary = progress.get("records", {})
-	var old: Dictionary = records.get(song_id, {})
+	var old: Dictionary = records.get(record_key, {})
 	if int(result.get("score", 0)) >= int(old.get("score", 0)):
-		records[song_id] = {
+		records[record_key] = {
+			"hash": record_key,
 			"score": int(result.get("score", 0)),
 			"max_combo": int(result.get("max_combo", 0)),
 			"accuracy": float(result.get("accuracy", 0.0)),
 			"rank": str(result.get("rank", "-")),
+			"rating": float(result.get("rating", 0.0)),
 		}
 	progress["records"] = records
 	_save_json(PROGRESS_PATH, progress)

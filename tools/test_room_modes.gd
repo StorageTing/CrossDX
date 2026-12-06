@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_national_battle_two_players()
 	_test_party_random()
 	_test_party_random_all_random()
+	_test_provider_lookup()
 
 	if failures == 0:
 		print("ROOM_MODE_TESTS_OK")
@@ -116,3 +117,14 @@ func _test_party_random_all_random() -> void:
 	var songs := strategy.resolve_song_set(room)
 	_check(songs.size() == 1, "全员随机也只抽 1 首")
 	_check(songs[0] in POOL, "全员随机从完整曲池抽取")
+
+
+func _test_provider_lookup() -> void:
+	var room := _new_room(RoomState.Mode.HOST_PICK)
+	room.announce_library(2, ["h1"])
+	room.announce_library(3, ["h1", "h2"])
+	_check(room.find_provider("h1") == 2, "缺少谱面时找到第一个持有者")
+	_check(room.find_provider("h2") == 3, "按 hash 找到对应持有者")
+	room.remove_player(3)
+	_check(room.find_provider("h2") == -1, "持有者离开后 provider 被清理")
+	_check(room.find_provider("h1") == 2, "其他持有者仍然可用")

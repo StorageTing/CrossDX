@@ -125,8 +125,8 @@ func _set_anchors(node: Control, l: float, t: float, r: float, b: float) -> void
 
 func _load_chart() -> void:
 	var song: Dictionary = GameState.selected_song
-	var chart_path := str(song.get("chart", "res://resources/charts/demo.smai"))
-	var audio_path := str(song.get("audio", "res://resources/audio/demo.wav"))
+	var chart_path := str(song.get("chart_path", song.get("chart", "res://resources/charts/demo.smai")))
+	var audio_path := str(song.get("audio_path", song.get("audio", "res://resources/audio/demo.wav")))
 
 	var file := FileAccess.open(chart_path, FileAccess.READ)
 	if file == null:
@@ -194,8 +194,10 @@ func finish_song() -> void:
 	elif accuracy >= 0.70:
 		rank = "C"
 
+	var record_key := str(GameState.selected_song.get("hash", GameState.selected_song.get("id", "")))
 	var result := {
-		"song_id": str(GameState.selected_song.get("id", "")),
+		"song_id": record_key,
+		"hash": record_key,
 		"score": score,
 		"max_combo": playfield.get_max_combo(),
 		"perfect": perfect,
@@ -203,8 +205,9 @@ func finish_song() -> void:
 		"miss": miss,
 		"accuracy": accuracy,
 		"rank": rank,
+		"rating": 0.0,
 	}
-	GameState.submit_result(str(result["song_id"]), result)
+	GameState.submit_result(record_key, result)
 	get_tree().change_scene_to_file("res://scenes/Result.tscn")
 
 

@@ -29,6 +29,7 @@ func _build_ui() -> void:
 	vbox.add_child(_make_label("SCORE  %d" % int(r.get("score", 0)), 30))
 	vbox.add_child(_make_label("RANK  %s" % str(r.get("rank", "-")), 26))
 	vbox.add_child(_make_label("ACCURACY  %.2f%%" % (float(r.get("accuracy", 0.0)) * 100.0), 22))
+	vbox.add_child(_make_label("RATING  %.2f" % float(r.get("rating", 0.0)), 22))
 	vbox.add_child(_make_label("MAX COMBO  %d" % int(r.get("max_combo", 0)), 22))
 	vbox.add_child(_make_label("", 12))
 	vbox.add_child(_make_label("PERFECT  %d" % int(r.get("perfect", 0)), 20))

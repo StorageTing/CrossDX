@@ -34,6 +34,7 @@ var chart_pool: Array = []
 var chart_catalog: Dictionary = {}
 var song_set: Array = []
 var current_song_index := 0
+var providers: Dictionary = {}
 var last_result: Dictionary = {}
 var match_result: Dictionary = {}
 var rng := RandomNumberGenerator.new()
@@ -66,6 +67,10 @@ func add_player(id: int, name: String) -> bool:
 
 func remove_player(id: int) -> void:
 	players.erase(id)
+	for hash in providers.keys():
+		providers[hash].erase(id)
+		if providers[hash].is_empty():
+			providers.erase(hash)
 	if host_id == id and not players.is_empty():
 		host_id = player_ids()[0]
 
@@ -87,6 +92,30 @@ func set_chart_catalog(catalog: Dictionary, pool: Array) -> void:
 
 func has_chart(chart_id: String) -> bool:
 	return chart_catalog.has(chart_id)
+
+
+func announce_library(id: int, hashes: Array) -> void:
+	if not players.has(id):
+		return
+	for hash in hashes:
+		var key := str(hash)
+		if key == "":
+			continue
+		if not providers.has(key):
+			providers[key] = []
+		if not providers[key].has(id):
+			providers[key].append(id)
+
+
+func find_provider(hash: String, prefer_id: int = -1) -> int:
+	var list: Array = providers.get(hash, [])
+	if list.is_empty():
+		return -1
+	if prefer_id >= 0 and list.has(prefer_id):
+		return prefer_id
+	if list.has(host_id):
+		return host_id
+	return int(list[0])
 
 
 func set_ready(id: int, ready: bool) -> void:

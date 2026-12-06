@@ -40,6 +40,9 @@ jobs:
       - name: Test room modes
         run: godot --headless --script res://tools/test_room_modes.gd
 
+      - name: Test chart library
+        run: godot --headless --script res://tools/test_chart_library.gd
+
   android-debug:
     name: Build debug APK
     needs: validate

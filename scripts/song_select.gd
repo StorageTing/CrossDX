@@ -143,6 +143,10 @@ func _setting_name(key: String) -> String:
 
 
 func _load_songs() -> void:
+	songs = GameState.get_song_entries()
+	if not songs.is_empty():
+		return
+
 	var file := FileAccess.open("res://resources/charts/index.json", FileAccess.READ)
 	if file == null:
 		push_error("无法读取曲库索引")
@@ -158,14 +162,18 @@ func _refresh_list() -> void:
 		child.queue_free()
 
 	for song in songs:
-		var id := str(song.get("id", ""))
-		var record := GameState.get_record(id)
+		var record_key := str(song.get("hash", song.get("id", "")))
+		var record := GameState.get_record(record_key)
+		var hash_text := str(song.get("hash", ""))
+		if hash_text.length() > 8:
+			hash_text = hash_text.substr(0, 8)
 		var button := Button.new()
-		button.text = "%s\n%s  ·  BPM %s  ·  %s\nBEST %d   RANK %s" % [
+		button.text = "%s\n%s  ·  BPM %s  ·  %s\nHASH %s   BEST %d   RANK %s" % [
 			str(song.get("title", "Untitled")),
 			str(song.get("artist", "Unknown")),
 			str(song.get("bpm", 0)),
-			str(song.get("level", "-")),
+			str(song.get("difficulty", song.get("level", "-"))),
+			hash_text,
 			int(record.get("score", 0)),
 			str(record.get("rank", "-")),
 		]
