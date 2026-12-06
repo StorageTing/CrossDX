@@ -83,7 +83,7 @@ jobs:
             echo "## CrossDX Nightly ${TAG#nightly-}"
             echo ""
             echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M UTC')"
-            echo "- 提交：\`${GITHUB_SHA:0:12}\`"
+            echo "- 提交：\`$(echo "$GITHUB_SHA" | cut -c1-12)\`"
             if [ -n "$PREV_TAG" ]; then
               echo "- 距上次更新：**${COUNT}** 个提交（上次 \`${PREV_TAG}\`，${PREV_DATE}）"
               echo "- 对比：https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
